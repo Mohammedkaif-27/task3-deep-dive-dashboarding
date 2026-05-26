@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Sales Dashboard | Task 3 | ApexPlanet</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080812; --card:#10101e; --card2:#14142a; --border:#2a2a4a;
+  --accent:#7c6af7; --green:#00d4aa; --pink:#ff6b9d; --yellow:#ffd166;
+  --blue:#38bdf8; --red:#ef476f; --text:#e8e8ff; --muted:#7070a0;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;
+  padding:24px;background-image:radial-gradient(ellipse 60% 40% at 80% 10%,rgba(124,106,247,.08) 0%,transparent 60%);}
+
+/* NAV */
+.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;
+  padding-bottom:16px;border-bottom:1px solid var(--border);}
+.nav-left .label{font-family:'Space Mono',monospace;font-size:10px;color:var(--accent);
+  letter-spacing:3px;text-transform:uppercase;margin-bottom:4px;}
+.nav-left h1{font-size:24px;font-weight:800;color:#fff;}
+.nav-left h1 span{color:var(--accent);}
+.period{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);text-align:right;line-height:1.8;}
+.badge{display:inline-block;background:rgba(124,106,247,.15);border:1px solid rgba(124,106,247,.3);
+  color:var(--accent);font-family:'Space Mono',monospace;font-size:9px;padding:3px 9px;
+  border-radius:4px;letter-spacing:1px;margin-top:3px;}
+
+/* FILTER BAR */
+.filters{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;align-items:center;}
+.filter-group{display:flex;flex-direction:column;gap:4px;}
+.filter-group label{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+.filter-group select{background:var(--card);border:1px solid var(--border);color:var(--text);
+  padding:7px 12px;border-radius:6px;font-family:'Syne',sans-serif;font-size:12px;
+  cursor:pointer;outline:none;}
+.filter-group select:focus{border-color:var(--accent);}
+.reset-btn{background:rgba(124,106,247,.15);border:1px solid var(--accent);color:var(--accent);
+  padding:8px 18px;border-radius:6px;cursor:pointer;font-family:'Syne',sans-serif;
+  font-size:12px;font-weight:700;transition:.2s;margin-top:14px;}
+.reset-btn:hover{background:var(--accent);color:#fff;}
+
+/* KPI ROW */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px;}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;
+  position:relative;overflow:hidden;transition:.2s;}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:10px 10px 0 0;}
+.kpi.c1::before{background:var(--accent);}
+.kpi.c2::before{background:var(--green);}
+.kpi.c3::before{background:var(--pink);}
+.kpi.c4::before{background:var(--yellow);}
+.kpi.c5::before{background:var(--blue);}
+.kpi-label{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);
+  letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;}
+.kpi-val{font-size:22px;font-weight:800;color:#fff;letter-spacing:-1px;line-height:1;}
+.kpi-sub{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);margin-top:5px;}
+
+/* CHARTS GRID */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;}
+.chart-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;}
+.chart-title .dot{width:8px;height:8px;border-radius:50%;}
+.chart-wrap{position:relative;height:240px;}
+.chart-wrap.tall{height:290px;}
+
+/* SEGMENT TABLE */
+.seg-table{width:100%;border-collapse:collapse;margin-top:6px;}
+.seg-table th{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);
+  text-align:left;padding:0 0 10px 0;letter-spacing:1px;text-transform:uppercase;
+  border-bottom:1px solid var(--border);}
+.seg-table td{font-size:11px;padding:9px 6px;border-bottom:1px solid rgba(42,42,74,.5);}
+.seg-table tr:last-child td{border-bottom:none;}
+.seg-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;}
+
+/* FOOTER */
+.footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;}
+.footer div{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);line-height:1.8;}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<div class="nav">
+  <div class="nav-left">
+    <div class="label">ApexPlanet · Task 3 · Deep-Dive & Interactive Dashboarding</div>
+    <h1>Sales <span>Analytics</span> Dashboard</h1>
+    <div class="badge">INTERACTIVE · LIVE FILTERS</div>
+  </div>
+  <div class="period">
+    Shaik Mohammed Kaif · Data Analytics Intern<br>
+    B.Tech CSE (AI & ML) · GPREC, Kurnool<br>
+    Dataset: Jan – Jun 2024 · 60 Orders
+  </div>
+</div>
+
+<!-- FILTERS -->
+<div class="filters">
+  <div class="filter-group">
+    <label>Region</label>
+    <select id="f-region" onchange="applyFilters()">
+      <option value="all">All Regions</option>
+      <option value="North">North</option>
+      <option value="South">South</option>
+      <option value="East">East</option>
+      <option value="West">West</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label>Category</label>
+    <select id="f-category" onchange="applyFilters()">
+      <option value="all">All Categories</option>
+      <option value="Electronics">Electronics</option>
+      <option value="Furniture">Furniture</option>
+      <option value="Sports">Sports</option>
+      <option value="Apparel">Apparel</option>
+      <option value="Kitchen">Kitchen</option>
+      <option value="Beauty">Beauty</option>
+      <option value="Accessories">Accessories</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label>Payment</label>
+    <select id="f-payment" onchange="applyFilters()">
+      <option value="all">All Methods</option>
+      <option value="Credit Card">Credit Card</option>
+      <option value="UPI">UPI</option>
+      <option value="Debit Card">Debit Card</option>
+      <option value="Cash">Cash</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label>Segment</label>
+    <select id="f-segment" onchange="applyFilters()">
+      <option value="all">All Segments</option>
+      <option value="Champions">Champions</option>
+      <option value="Loyalists">Loyalists</option>
+      <option value="At-Risk">At-Risk</option>
+      <option value="Lost">Lost</option>
+      <option value="Potential">Potential</option>
+    </select>
+  </div>
+  <button class="reset-btn" onclick="resetFilters()">↺ Reset Filters</button>
+</div>
+
+<!-- KPI CARDS -->
+<div class="kpi-row">
+  <div class="kpi c1"><div class="kpi-label">Total Revenue</div><div class="kpi-val" id="k-rev">₹4.99L</div><div class="kpi-sub" id="k-rev-sub">60 orders</div></div>
+  <div class="kpi c2"><div class="kpi-label">Avg Order Value</div><div class="kpi-val" id="k-aov">₹8,314</div><div class="kpi-sub">Target: ₹10,000</div></div>
+  <div class="kpi c3"><div class="kpi-label">Orders</div><div class="kpi-val" id="k-orders">60</div><div class="kpi-sub" id="k-status">93.3% completed</div></div>
+  <div class="kpi c4"><div class="kpi-label">Top Category</div><div class="kpi-val" id="k-cat" style="font-size:16px">Electronics</div><div class="kpi-sub" id="k-cat-sub">45.7% revenue</div></div>
+  <div class="kpi c5"><div class="kpi-label">High-Value Orders</div><div class="kpi-val" id="k-hv">21.7%</div><div class="kpi-sub">13 orders &gt; ₹10K</div></div>
+</div>
+
+<!-- ROW 1 -->
+<div class="grid-2">
+  <div class="chart-card">
+    <div class="chart-title"><div class="dot" style="background:var(--accent)"></div>Monthly Revenue Trend</div>
+    <div class="chart-wrap"><canvas id="c-monthly"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title"><div class="dot" style="background:var(--pink)"></div>Revenue by Category</div>
+    <div class="chart-wrap"><canvas id="c-category"></canvas></div>
+  </div>
+</div>
+
+<!-- ROW 2 -->
+<div class="grid-3">
+  <div class="chart-card">
+    <div class="chart-title"><div class="dot" style="background:var(--green)"></div>Customer Segments</div>
+    <div class="chart-wrap"><canvas id="c-segments"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title"><div class="dot" style="background:var(--yellow)"></div>Payment Methods</div>
+    <div class="chart-wrap"><canvas id="c-payment"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title"><div class="dot" style="background:var(--blue)"></div>Revenue by Region</div>
+    <div class="chart-wrap"><canvas id="c-region"></canvas></div>
+  </div>
+</div>
+
+<!-- ROW 3: Segment Deep-Dive Table -->
+<div class="chart-card" style="margin-bottom:16px;">
+  <div class="chart-title"><div class="dot" style="background:var(--accent)"></div>Customer Segment Profiles (Deep-Dive)</div>
+  <table class="seg-table">
+    <thead>
+      <tr>
+        <th>Segment</th><th>Customers</th><th>Total Revenue</th>
+        <th>Avg Spend</th><th>Avg Recency</th><th>Revenue Share</th><th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="seg-tbody"></tbody>
+  </table>
+</div>
+
+<!-- ROW 4 -->
+<div class="grid-2">
+  <div class="chart-card">
+    <div class="chart-title"><div class="dot" style="background:var(--pink)"></div>Recency vs Monetary (Segmented Scatter)</div>
+    <div class="chart-wrap tall"><canvas id="c-scatter"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title"><div class="dot" style="background:var(--green)"></div>Top 8 Products by Revenue</div>
+    <div class="chart-wrap tall"><canvas id="c-products"></canvas></div>
+  </div>
+</div>
+
+<div class="footer">
+  <div>ApexPlanet Software Pvt. Ltd. · 60-Day Data Analytics Internship · Task 3<br>
+  Deep-Dive: Customer Segmentation (RFM Analysis) · Python + Chart.js</div>
+  <div>Hosted on GitHub Pages · Interactive Dashboard<br>Shaik Mohammed Kaif · APSPL2632965</div>
+</div>
+
+<script>
+// ─── RAW DATA ────────────────────────────────────────────────
+const RAW = [
+  {order_id:"ORD001",customer_id:"C101",customer_name:"Rahul Sharma",order_date:"2024-01-05",product:"Laptop Pro 15",category:"Electronics",qty:1,unit_price:75000,discount:0.10,total:67500,payment:"Credit Card",region:"North",status:"Completed",segment:"Champions"},
+  {order_id:"ORD002",customer_id:"C102",customer_name:"Priya Mehta",order_date:"2024-01-07",product:"Office Chair",category:"Furniture",qty:2,unit_price:8500,discount:0,total:17000,payment:"UPI",region:"South",status:"Completed",segment:"Champions"},
+  {order_id:"ORD003",customer_id:"C103",customer_name:"Amit Verma",order_date:"2024-01-10",product:"Wireless Mouse",category:"Electronics",qty:3,unit_price:1200,discount:0.05,total:3420,payment:"Debit Card",region:"East",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD004",customer_id:"C104",customer_name:"Sneha Patel",order_date:"2024-01-12",product:"Running Shoes",category:"Apparel",qty:1,unit_price:4500,discount:0,total:4500,payment:"Cash",region:"West",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD005",customer_id:"C101",customer_name:"Rahul Sharma",order_date:"2024-01-15",product:"Phone Stand",category:"Accessories",qty:2,unit_price:350,discount:0,total:700,payment:"Credit Card",region:"North",status:"Completed",segment:"Champions"},
+  {order_id:"ORD006",customer_id:"C105",customer_name:"Vikram Nair",order_date:"2024-01-18",product:"Bluetooth Speaker",category:"Electronics",qty:1,unit_price:3200,discount:0.08,total:2944,payment:"UPI",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD007",customer_id:"C106",customer_name:"Anjali Singh",order_date:"2024-01-20",product:"Yoga Mat",category:"Sports",qty:1,unit_price:1800,discount:0,total:1800,payment:"Debit Card",region:"North",status:"Cancelled",segment:"At-Risk"},
+  {order_id:"ORD008",customer_id:"C107",customer_name:"Ravi Kumar",order_date:"2024-01-22",product:"Standing Desk",category:"Furniture",qty:1,unit_price:25000,discount:0.15,total:21250,payment:"Credit Card",region:"West",status:"Completed",segment:"Champions"},
+  {order_id:"ORD009",customer_id:"C108",customer_name:"Meena Reddy",order_date:"2024-01-25",product:"Cookware Set",category:"Kitchen",qty:1,unit_price:6800,discount:0,total:6800,payment:"UPI",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD010",customer_id:"C109",customer_name:"Suresh Babu",order_date:"2024-01-28",product:"Formal Shirt",category:"Apparel",qty:3,unit_price:1200,discount:0.10,total:3240,payment:"Debit Card",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD011",customer_id:"C110",customer_name:"Deepa Joshi",order_date:"2024-02-02",product:"Air Purifier",category:"Electronics",qty:1,unit_price:12000,discount:0,total:12000,payment:"Credit Card",region:"East",status:"Completed",segment:"Champions"},
+  {order_id:"ORD012",customer_id:"C111",customer_name:"Karan Malhotra",order_date:"2024-02-05",product:"Gaming Keyboard",category:"Electronics",qty:1,unit_price:4500,discount:0.05,total:4275,payment:"UPI",region:"North",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD013",customer_id:"C112",customer_name:"Pooja Nair",order_date:"2024-02-08",product:"Moisturizer",category:"Beauty",qty:2,unit_price:850,discount:0,total:1700,payment:"Cash",region:"West",status:"Completed",segment:"At-Risk"},
+  {order_id:"ORD014",customer_id:"C113",customer_name:"Nitin Gupta",order_date:"2024-02-10",product:"Backpack",category:"Accessories",qty:1,unit_price:2200,discount:0,total:2200,payment:"Credit Card",region:"North",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD015",customer_id:"C114",customer_name:"Rashmi Sharma",order_date:"2024-02-12",product:"Coffee Maker",category:"Kitchen",qty:1,unit_price:5500,discount:0.12,total:4840,payment:"UPI",region:"East",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD016",customer_id:"C102",customer_name:"Priya Mehta",order_date:"2024-02-14",product:"Desk Lamp",category:"Furniture",qty:1,unit_price:1500,discount:0,total:1500,payment:"Debit Card",region:"South",status:"Completed",segment:"Champions"},
+  {order_id:"ORD017",customer_id:"C115",customer_name:"Arun Pillai",order_date:"2024-02-18",product:"Protein Powder",category:"Sports",qty:2,unit_price:3200,discount:0.08,total:5888,payment:"Credit Card",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD018",customer_id:"C116",customer_name:"Kavitha Menon",order_date:"2024-02-20",product:"Saree",category:"Apparel",qty:1,unit_price:8500,discount:0,total:8500,payment:"Cash",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD019",customer_id:"C117",customer_name:"Manoj Tiwari",order_date:"2024-02-22",product:"Power Bank",category:"Electronics",qty:2,unit_price:1800,discount:0,total:3600,payment:"UPI",region:"North",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD020",customer_id:"C118",customer_name:"Lakshmi Rao",order_date:"2024-02-25",product:"Dinner Set",category:"Kitchen",qty:1,unit_price:4200,discount:0.05,total:3990,payment:"Credit Card",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD021",customer_id:"C119",customer_name:"Farhan Sheikh",order_date:"2024-03-01",product:"Smart Watch",category:"Electronics",qty:1,unit_price:18000,discount:0.10,total:16200,payment:"UPI",region:"West",status:"Completed",segment:"Champions"},
+  {order_id:"ORD022",customer_id:"C120",customer_name:"Nisha Kapoor",order_date:"2024-03-03",product:"Handbag",category:"Accessories",qty:1,unit_price:3500,discount:0,total:3500,payment:"Credit Card",region:"North",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD023",customer_id:"C121",customer_name:"Prakash Rao",order_date:"2024-03-05",product:"Bicycle",category:"Sports",qty:1,unit_price:15000,discount:0.05,total:14250,payment:"Debit Card",region:"East",status:"Pending",segment:"Champions"},
+  {order_id:"ORD024",customer_id:"C122",customer_name:"Sunita Sharma",order_date:"2024-03-08",product:"Washing Machine",category:"Electronics",qty:1,unit_price:32000,discount:0.08,total:29440,payment:"Credit Card",region:"North",status:"Completed",segment:"Champions"},
+  {order_id:"ORD025",customer_id:"C123",customer_name:"Gopal Krishnan",order_date:"2024-03-10",product:"Notebook Set",category:"Stationery",qty:5,unit_price:120,discount:0,total:600,payment:"Cash",region:"South",status:"Completed",segment:"At-Risk"},
+  {order_id:"ORD026",customer_id:"C124",customer_name:"Vandana Gupta",order_date:"2024-03-12",product:"Face Serum",category:"Beauty",qty:1,unit_price:1200,discount:0,total:1200,payment:"UPI",region:"West",status:"Completed",segment:"At-Risk"},
+  {order_id:"ORD027",customer_id:"C125",customer_name:"Rajesh Bhat",order_date:"2024-03-15",product:"Office Table",category:"Furniture",qty:1,unit_price:18000,discount:0.10,total:16200,payment:"Credit Card",region:"South",status:"Completed",segment:"Champions"},
+  {order_id:"ORD028",customer_id:"C126",customer_name:"Ananya Roy",order_date:"2024-03-18",product:"Headphones",category:"Electronics",qty:1,unit_price:6500,discount:0,total:6500,payment:"UPI",region:"East",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD029",customer_id:"C127",customer_name:"Sanjay Mishra",order_date:"2024-03-20",product:"Cricket Bat",category:"Sports",qty:1,unit_price:2800,discount:0,total:2800,payment:"Debit Card",region:"North",status:"Cancelled",segment:"At-Risk"},
+  {order_id:"ORD030",customer_id:"C128",customer_name:"Divya Menon",order_date:"2024-03-22",product:"Kurta Set",category:"Apparel",qty:2,unit_price:1800,discount:0.05,total:3420,payment:"Cash",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD031",customer_id:"C129",customer_name:"Harish Nair",order_date:"2024-03-25",product:"Mixer Grinder",category:"Kitchen",qty:1,unit_price:4500,discount:0,total:4500,payment:"UPI",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD032",customer_id:"C130",customer_name:"Preethi Kumar",order_date:"2024-03-28",product:"Sunglasses",category:"Accessories",qty:1,unit_price:1500,discount:0,total:1500,payment:"Credit Card",region:"West",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD033",customer_id:"C131",customer_name:"Vinod Sharma",order_date:"2024-04-01",product:"Refrigerator",category:"Electronics",qty:1,unit_price:28000,discount:0.12,total:24640,payment:"Credit Card",region:"North",status:"Completed",segment:"Champions"},
+  {order_id:"ORD034",customer_id:"C132",customer_name:"Smitha Reddy",order_date:"2024-04-03",product:"Wooden Bookshelf",category:"Furniture",qty:1,unit_price:8500,discount:0,total:8500,payment:"Debit Card",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD035",customer_id:"C133",customer_name:"Ajith Kumar",order_date:"2024-04-05",product:"Dumbbells",category:"Sports",qty:2,unit_price:2200,discount:0,total:4400,payment:"Cash",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD036",customer_id:"C134",customer_name:"Meghna Pillai",order_date:"2024-04-08",product:"Lip Colour",category:"Beauty",qty:3,unit_price:450,discount:0,total:1350,payment:"UPI",region:"South",status:"Completed",segment:"At-Risk"},
+  {order_id:"ORD037",customer_id:"C135",customer_name:"Prasad Rao",order_date:"2024-04-10",product:"Pen Drive 64GB",category:"Electronics",qty:2,unit_price:650,discount:0,total:1300,payment:"Cash",region:"East",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD038",customer_id:"C136",customer_name:"Leela Menon",order_date:"2024-04-12",product:"Curtains",category:"Furniture",qty:4,unit_price:1200,discount:0.08,total:4416,payment:"Credit Card",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD039",customer_id:"C137",customer_name:"Naveen Reddy",order_date:"2024-04-15",product:"Tennis Racket",category:"Sports",qty:1,unit_price:3200,discount:0,total:3200,payment:"UPI",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD040",customer_id:"C138",customer_name:"Aarti Jain",order_date:"2024-04-18",product:"Moisturizing Cream",category:"Beauty",qty:2,unit_price:600,discount:0.05,total:1140,payment:"Debit Card",region:"West",status:"Completed",segment:"At-Risk"},
+  {order_id:"ORD041",customer_id:"C139",customer_name:"Rohit Das",order_date:"2024-04-20",product:"Air Conditioner",category:"Electronics",qty:1,unit_price:45000,discount:0.10,total:40500,payment:"Credit Card",region:"East",status:"Completed",segment:"Champions"},
+  {order_id:"ORD042",customer_id:"C140",customer_name:"Padma Lakshmi",order_date:"2024-04-22",product:"Gold Earrings",category:"Jewellery",qty:1,unit_price:12000,discount:0,total:12000,payment:"Cash",region:"South",status:"Completed",segment:"Champions"},
+  {order_id:"ORD043",customer_id:"C141",customer_name:"Sudhir Bose",order_date:"2024-04-25",product:"Wall Clock",category:"Furniture",qty:1,unit_price:800,discount:0,total:800,payment:"UPI",region:"East",status:"Completed",segment:"Lost"},
+  {order_id:"ORD044",customer_id:"C142",customer_name:"Divyanka Singh",order_date:"2024-04-28",product:"Jeans",category:"Apparel",qty:2,unit_price:2200,discount:0.10,total:3960,payment:"Credit Card",region:"North",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD045",customer_id:"C143",customer_name:"Ganesh Murthy",order_date:"2024-05-01",product:"Table Fan",category:"Electronics",qty:1,unit_price:3500,discount:0,total:3500,payment:"Debit Card",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD046",customer_id:"C144",customer_name:"Bhavana Nair",order_date:"2024-05-03",product:"Sketch Pens",category:"Stationery",qty:3,unit_price:200,discount:0,total:600,payment:"Cash",region:"South",status:"Completed",segment:"Lost"},
+  {order_id:"ORD047",customer_id:"C145",customer_name:"Ramesh Gupta",order_date:"2024-05-05",product:"Trolley Bag",category:"Accessories",qty:1,unit_price:4500,discount:0.05,total:4275,payment:"UPI",region:"North",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD048",customer_id:"C146",customer_name:"Nalini Krishnan",order_date:"2024-05-08",product:"Rice Cooker",category:"Kitchen",qty:1,unit_price:2800,discount:0,total:2800,payment:"Credit Card",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD049",customer_id:"C147",customer_name:"Vikas Dubey",order_date:"2024-05-10",product:"Jute Bags",category:"Accessories",qty:5,unit_price:150,discount:0,total:750,payment:"Cash",region:"North",status:"Completed",segment:"Lost"},
+  {order_id:"ORD050",customer_id:"C148",customer_name:"Saranya Raj",order_date:"2024-05-12",product:"Fitness Band",category:"Electronics",qty:1,unit_price:2200,discount:0.08,total:2024,payment:"UPI",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD051",customer_id:"C149",customer_name:"Anand Pillai",order_date:"2024-05-15",product:"Sofa Set",category:"Furniture",qty:1,unit_price:55000,discount:0.12,total:48400,payment:"Credit Card",region:"South",status:"Completed",segment:"Champions"},
+  {order_id:"ORD052",customer_id:"C150",customer_name:"Renu Mehta",order_date:"2024-05-18",product:"Hair Dryer",category:"Beauty",qty:1,unit_price:1800,discount:0,total:1800,payment:"Debit Card",region:"West",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD053",customer_id:"C151",customer_name:"Shyam Sunder",order_date:"2024-05-20",product:"Chess Set",category:"Sports",qty:1,unit_price:1200,discount:0,total:1200,payment:"Cash",region:"North",status:"Pending",segment:"Lost"},
+  {order_id:"ORD054",customer_id:"C152",customer_name:"Usha Nair",order_date:"2024-05-22",product:"Kajal",category:"Beauty",qty:2,unit_price:250,discount:0,total:500,payment:"UPI",region:"South",status:"Completed",segment:"At-Risk"},
+  {order_id:"ORD055",customer_id:"C153",customer_name:"Venu Gopal",order_date:"2024-05-25",product:"Ceiling Fan",category:"Electronics",qty:2,unit_price:4200,discount:0.10,total:7560,payment:"Credit Card",region:"East",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD056",customer_id:"C154",customer_name:"Parvathi Menon",order_date:"2024-05-28",product:"Denim Jacket",category:"Apparel",qty:1,unit_price:3500,discount:0,total:3500,payment:"Debit Card",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD057",customer_id:"C155",customer_name:"Karthik Raja",order_date:"2024-06-01",product:"Gaming Mouse",category:"Electronics",qty:1,unit_price:2800,discount:0.05,total:2660,payment:"UPI",region:"South",status:"Completed",segment:"Loyalists"},
+  {order_id:"ORD058",customer_id:"C156",customer_name:"Mamta Sharma",order_date:"2024-06-03",product:"Scented Candles",category:"Furniture",qty:3,unit_price:300,discount:0,total:900,payment:"Cash",region:"North",status:"Completed",segment:"At-Risk"},
+  {order_id:"ORD059",customer_id:"C157",customer_name:"Balaji Rao",order_date:"2024-06-05",product:"Treadmill",category:"Sports",qty:1,unit_price:35000,discount:0.08,total:32200,payment:"Credit Card",region:"South",status:"Completed",segment:"Champions"},
+  {order_id:"ORD060",customer_id:"C158",customer_name:"Kamala Devi",order_date:"2024-06-08",product:"Pressure Cooker",category:"Kitchen",qty:1,unit_price:2200,discount:0,total:2200,payment:"UPI",region:"South",status:"Completed",segment:"Loyalists"},
+];
+
+const SEG_COLORS = {
+  "Champions":"#7c6af7","Loyalists":"#00d4aa","Potential":"#ffd166",
+  "At-Risk":"#ff6b9d","Lost":"#ef476f"
+};
+let filtered = [...RAW];
+let charts = {};
+
+function applyFilters(){
+  const r = document.getElementById("f-region").value;
+  const c = document.getElementById("f-category").value;
+  const p = document.getElementById("f-payment").value;
+  const s = document.getElementById("f-segment").value;
+  filtered = RAW.filter(d =>
+    (r==="all"||d.region===r) &&
+    (c==="all"||d.category===c) &&
+    (p==="all"||d.payment===p) &&
+    (s==="all"||d.segment===s)
+  );
+  updateAll();
+}
+
+function resetFilters(){
+  ["f-region","f-category","f-payment","f-segment"].forEach(id=>{
+    document.getElementById(id).value="all";
+  });
+  filtered=[...RAW];
+  updateAll();
+}
+
+function groupBy(arr,key,val){
+  return arr.reduce((a,d)=>{
+    a[d[key]]=(a[d[key]]||0)+d[val]; return a;
+  },{});
+}
+
+function updateKPIs(){
+  const rev = filtered.reduce((s,d)=>s+d.total,0);
+  const aov = filtered.length ? rev/filtered.length : 0;
+  const completed = filtered.filter(d=>d.status==="Completed").length;
+  const pct = filtered.length ? (completed/filtered.length*100).toFixed(1) : 0;
+  const catRev = groupBy(filtered,"category","total");
+  const topCat = Object.entries(catRev).sort((a,b)=>b[1]-a[1])[0];
+  const hv = filtered.filter(d=>d.total>10000).length;
+  const hvPct = filtered.length ? (hv/filtered.length*100).toFixed(1) : 0;
+
+  document.getElementById("k-rev").textContent = rev>=100000 ? `₹${(rev/100000).toFixed(2)}L` : `₹${rev.toLocaleString("en-IN")}`;
+  document.getElementById("k-rev-sub").textContent = `${filtered.length} orders`;
+  document.getElementById("k-aov").textContent = `₹${Math.round(aov).toLocaleString("en-IN")}`;
+  document.getElementById("k-orders").textContent = filtered.length;
+  document.getElementById("k-status").textContent = `${pct}% completed`;
+  document.getElementById("k-cat").textContent = topCat ? topCat[0] : "—";
+  document.getElementById("k-cat-sub").textContent = topCat ? `${(topCat[1]/rev*100).toFixed(1)}% revenue` : "";
+  document.getElementById("k-hv").textContent = `${hvPct}%`;
+}
+
+function mk(id,type,data,opts={}){
+  if(charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id).getContext("2d");
+  charts[id] = new Chart(ctx,{type,data,options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:"#aaaacc",font:{size:10}}},
+      tooltip:{backgroundColor:"#14142a",titleColor:"#e0e0ff",bodyColor:"#aaaacc",borderColor:"#2a2a4a",borderWidth:1}},
+    scales:type!=="pie"&&type!=="doughnut"?{
+      x:{ticks:{color:"#aaaacc",font:{size:10}},grid:{color:"#2a2a4a"}},
+      y:{ticks:{color:"#aaaacc",font:{size:10}},grid:{color:"#2a2a4a"}}
+    }:{},
+    ...opts
+  }});
+}
+
+function updateCharts(){
+  // Monthly
+  const months=["Jan","Feb","Mar","Apr","May","Jun"];
+  const monthMap={"01":"Jan","02":"Feb","03":"Mar","04":"Apr","05":"May","06":"Jun"};
+  const mRev={Jan:0,Feb:0,Mar:0,Apr:0,May:0,Jun:0};
+  filtered.forEach(d=>{const m=monthMap[d.order_date.slice(5,7)];if(m)mRev[m]+=d.total;});
+  mk("c-monthly","bar",{
+    labels:months,
+    datasets:[{label:"Revenue (₹)",data:months.map(m=>mRev[m]),
+      backgroundColor:["#7c6af7","#5558a8","#00d4aa","#00d4aa","#ffd166","#ff6b9d"],
+      borderRadius:5}]
+  },{plugins:{legend:{display:false}}});
+
+  // Category
+  const catRev=groupBy(filtered,"category","total");
+  const cats=Object.keys(catRev).sort((a,b)=>catRev[b]-catRev[a]);
+  mk("c-category","doughnut",{
+    labels:cats,
+    datasets:[{data:cats.map(c=>catRev[c]),
+      backgroundColor:["#7c6af7","#00d4aa","#ff6b9d","#ffd166","#38bdf8","#ef476f","#06d6a0"],
+      borderColor:"#0f0f1a",borderWidth:2,holeSize:0.5}]
+  });
+
+  // Segments
+  const segC=groupBy(filtered,"segment","total");
+  const segs=Object.keys(SEG_COLORS);
+  mk("c-segments","doughnut",{
+    labels:segs.filter(s=>segC[s]),
+    datasets:[{data:segs.filter(s=>segC[s]).map(s=>segC[s]),
+      backgroundColor:segs.filter(s=>segC[s]).map(s=>SEG_COLORS[s]),
+      borderColor:"#0f0f1a",borderWidth:2}]
+  });
+
+  // Payment
+  const payRev=groupBy(filtered,"payment","total");
+  const pays=Object.keys(payRev).sort((a,b)=>payRev[b]-payRev[a]);
+  mk("c-payment","bar",{
+    labels:pays,
+    datasets:[{label:"Revenue (₹)",data:pays.map(p=>payRev[p]),
+      backgroundColor:["#7c6af7","#00d4aa","#38bdf8","#ffd166"],borderRadius:5}]
+  },{plugins:{legend:{display:false}},indexAxis:"y"});
+
+  // Region
+  const regRev=groupBy(filtered,"region","total");
+  const regs=Object.keys(regRev).sort((a,b)=>regRev[b]-regRev[a]);
+  mk("c-region","bar",{
+    labels:regs,
+    datasets:[{label:"Revenue (₹)",data:regs.map(r=>regRev[r]),
+      backgroundColor:["#7c6af7","#00d4aa","#ffd166","#ff6b9d"],borderRadius:5}]
+  },{plugins:{legend:{display:false}}});
+
+  // Scatter
+  const segData={};
+  filtered.forEach(d=>{
+    if(!segData[d.segment])segData[d.segment]=[];
+    const recency=(new Date("2024-06-30")-new Date(d.order_date))/(1000*60*60*24);
+    segData[d.segment].push({x:Math.round(recency),y:d.total});
+  });
+  mk("c-scatter","scatter",{
+    datasets:Object.keys(segData).map(s=>({
+      label:s,data:segData[s],backgroundColor:SEG_COLORS[s],
+      pointRadius:6,pointHoverRadius:8
+    }))
+  });
+
+  // Top products
+  const prodRev=groupBy(filtered,"product","total");
+  const top8=Object.entries(prodRev).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  mk("c-products","bar",{
+    labels:top8.map(p=>p[0].length>15?p[0].slice(0,14)+"…":p[0]),
+    datasets:[{label:"Revenue (₹)",data:top8.map(p=>p[1]),
+      backgroundColor:"#7c6af7",borderRadius:5}]
+  },{plugins:{legend:{display:false}},indexAxis:"y"});
+}
+
+function updateSegTable(){
+  const tbody=document.getElementById("seg-tbody");
+  const segStats={};
+  filtered.forEach(d=>{
+    if(!segStats[d.segment])segStats[d.segment]={count:new Set(),rev:0,recency:[]};
+    segStats[d.segment].count.add(d.customer_id);
+    segStats[d.segment].rev+=d.total;
+    const days=(new Date("2024-06-30")-new Date(d.order_date))/(1000*60*60*24);
+    segStats[d.segment].recency.push(days);
+  });
+  const totalRev=filtered.reduce((s,d)=>s+d.total,0);
+  const actions={
+    "Champions":"🏆 VIP rewards, exclusive offers",
+    "Loyalists":"💌 Loyalty points, referral program",
+    "Potential":"🎯 Targeted promotions, upsell",
+    "At-Risk":"⚠️ Re-engagement campaign, discounts",
+    "Lost":"📧 Win-back email, special deal"
+  };
+  const order=["Champions","Loyalists","Potential","At-Risk","Lost"];
+  tbody.innerHTML=order.filter(s=>segStats[s]).map(s=>{
+    const st=segStats[s];
+    const cust=st.count.size;
+    const avgSpend=(st.rev/cust).toFixed(0);
+    const avgRec=(st.recency.reduce((a,b)=>a+b,0)/st.recency.length).toFixed(0);
+    const share=(st.rev/totalRev*100).toFixed(1);
+    const c=SEG_COLORS[s]||"#888";
+    return `<tr>
+      <td><span class="seg-badge" style="background:${c}22;color:${c};border:1px solid ${c}44">${s}</span></td>
+      <td style="color:#e0e0ff;font-weight:700">${cust}</td>
+      <td style="color:#00d4aa;font-family:'Space Mono',monospace">₹${parseInt(st.rev).toLocaleString("en-IN")}</td>
+      <td style="color:#ffd166;font-family:'Space Mono',monospace">₹${parseInt(avgSpend).toLocaleString("en-IN")}</td>
+      <td style="color:#aaaacc;font-family:'Space Mono',monospace">${avgRec} days</td>
+      <td><div style="background:#2a2a4a;border-radius:3px;height:6px;width:100%;overflow:hidden"><div style="background:${c};height:100%;width:${share}%"></div></div><span style="font-size:9px;color:#aaaacc;font-family:'Space Mono',monospace">${share}%</span></td>
+      <td style="font-size:10px;color:#7070a0">${actions[s]||""}</td>
+    </tr>`;
+  }).join("");
+}
+
+function updateAll(){
+  updateKPIs();
+  updateCharts();
+  updateSegTable();
+}
+
+updateAll();
+</script>
+</body>
+</html>
